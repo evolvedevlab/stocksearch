@@ -7,3 +7,9 @@ Indexing Data Example -
 "symname": "BANKEX",
 "instrumenttype": "OPTIDX",
 ```
+
+## How to use
+
+- Create a `master.json` file with the above format and run `go run .`
+- Check the query params from http handler
+- Full indexed data including all exchanges shouldn't consume more than ~70 MB in memory
