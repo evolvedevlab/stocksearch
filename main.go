@@ -34,7 +34,7 @@ type Posting struct {
 }
 
 func main() {
-	f, err := os.Open("master_new.json")
+	f, err := os.Open("master.json")
 	if err != nil {
 		log.Fatal(err)
 	}
