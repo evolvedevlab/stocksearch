@@ -5,14 +5,25 @@ import (
 	"unicode"
 )
 
+var connectors = map[rune]bool{
+	'&':  true,
+	'\'': true,
+	'/':  true,
+	'_':  true,
+	'(':  true,
+	')':  true,
+	',':  true,
+}
+
 func tokenize(s string) []string {
 	lower := strings.ToLower(s)
 	tokens := strings.FieldsFunc(lower, func(r rune) bool {
-		return !unicode.IsLetter(r) && !unicode.IsNumber(r)
+		return !unicode.IsLetter(r) && !unicode.IsNumber(r) && !connectors[r]
 	})
+
 	var word strings.Builder
 	for _, r := range lower {
-		if unicode.IsLetter(r) {
+		if unicode.IsLetter(r) || connectors[r] {
 			word.WriteRune(r)
 			tokens = append(tokens, word.String())
 		} else {
@@ -20,12 +31,12 @@ func tokenize(s string) []string {
 		}
 	}
 	seen := make(map[string]struct{}, len(tokens))
+	final := make([]string, 0, len(tokens))
 	for _, t := range tokens {
-		seen[t] = struct{}{}
-	}
-	final := make([]string, 0)
-	for k := range seen {
-		final = append(final, k)
+		if _, ok := seen[t]; !ok {
+			seen[t] = struct{}{}
+			final = append(final, t)
+		}
 	}
 	return final
 }

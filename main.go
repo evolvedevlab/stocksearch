@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -33,6 +35,32 @@ type Posting struct {
 	ExchangeCode uint8
 }
 
+func idxRank(inst *string) int {
+	if inst != nil && *inst == "IDX" {
+		return 0
+	}
+	return 1
+}
+
+func futRank(inst *string) int {
+	if inst != nil && strings.HasPrefix(*inst, "FUT") {
+		return 0
+	}
+	return 1
+}
+
+func cashRank(inst *string) int {
+	if inst != nil {
+		switch *inst {
+		case "IDX":
+			return 0
+		case "EQ":
+			return 1
+		}
+	}
+	return 2
+}
+
 func main() {
 	f, err := os.Open("master.json")
 	if err != nil {
@@ -46,7 +74,20 @@ func main() {
 	}
 	// sorts the data in order of priority (NSE, NFO, BSE, CDS, ...)
 	slices.SortStableFunc(recs, func(a, b Record) int {
-		return a.ExchangeCode - b.ExchangeCode
+		if a.ExchangeCode != b.ExchangeCode {
+			return a.ExchangeCode - b.ExchangeCode
+		}
+		switch a.ExchangeCode {
+		case 0, 2:
+			if r := cashRank(a.InstrumentType) - cashRank(b.InstrumentType); r != 0 {
+				return r
+			}
+		case 1, 3, 5:
+			if r := futRank(a.InstrumentType) - futRank(b.InstrumentType); r != 0 {
+				return r
+			}
+		}
+		return 0
 	})
 
 	fmt.Println("Indexing started")
@@ -102,6 +143,7 @@ func main() {
 			fmap["exch"] = exch
 		}
 
+		sym, _ = url.QueryUnescape(sym)
 		start := time.Now()
 		hits, err := NewSearchQuery("sym"+sep+sym, 200, fmap)
 		if err != nil {
